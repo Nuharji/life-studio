@@ -1,0 +1,35 @@
+[package]
+name = "life-studio"
+version = "0.1.0"
+description = "Nutrition, training and body in one app — food diary with calories and macros, gym workouts with sets and progress, weight, and Apple Health"
+edition = "2021"
+rust-version = "1.77"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["image-png"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-clipboard-manager = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Food search (Open Food Facts, src/food.rs)
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "gzip", "json"] }
+# Apple Health export (export.zip / export.xml, src/health.rs)
+quick-xml = "0.37"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+# Dock icon that follows the theme (src/appicon.rs)
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

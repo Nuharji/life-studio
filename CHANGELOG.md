@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.0 — 2026-11-30
+**First version** — Life Studio, nutrition, training and body in one app (Pre-Alpha).
+- Today overview: calories left with active energy, macros, meals, water, activity, weight, fasting, last 7 days.
+- Food diary with four meals, grams or portions, over 120 built-in foods, own foods, recent foods, Open Food Facts by name
+  or barcode, quick calories; goals from your profile (Mifflin-St Jeor) with lose / keep / gain; water; intermittent
+  fasting.
+- Training: workouts from routines or empty, sets with last time's values, rest timer, 61 exercises plus own ones,
+  records (estimated 1RM), history, starter plans, muscle map and muscle balance of the last 7 days.
+- Body: weight chart with goal, BMI, body fat, measurements.
+- Apple Health: reads the export (export.zip) — steps, active energy, distance, weight, body fat, resting heart rate,
+  sleep, nutrition from other apps, workouts; Shortcuts bridge both ways (health-out.json / health-in.json).
+- Data in one file (in the sync folder when set), backup / restore, diary as CSV.
+- MCP server (`--mcp`): day, workouts, weight, search_food, log_food, log_weight, log_water.
+- All Studio themes and layouts (incl. Proton), German / English.
