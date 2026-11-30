@@ -17,6 +17,9 @@ layouts as the other Studio apps.
 - **Finding food** — over 120 built-in common foods (German and English names, found without umlauts too), your recent
   foods, your own foods, **Open Food Facts** by name (products sold in Germany / Austria / Switzerland first) or by
   **barcode**, „quick calories“ for a restaurant meal; keep an online product as your own food
+- **Recipes** — own meals made of several ingredients (anything the picker finds, each in grams), split into servings;
+  optionally the weight of the finished dish (water boiled off or added is then spread right, and you can log grams);
+  log „1.5 × serving“ like any food; save a meal from the diary as a recipe with one click
 - **Goals** — from sex, age, height, weight and everyday activity (Mifflin-St Jeor), lose / keep / gain 0.25–1 kg a
   week, or your own calorie number; macro shares; water goal
 - **Water** — glasses to click, own glass size
@@ -76,8 +79,8 @@ come from [Open Food Facts](https://world.openfoodfacts.org) (ODbL), entered by 
 ## Layout
 ```
 ui/                 index.html — window and styles; app.js — Today, window, settings, keys, start; core.js — data,
-                    goals, day totals, helpers; food.js — diary, food picker, own foods, water, fasting; gym.js —
-                    workouts, routines, records, muscle map; body.js — weight, measurements, profile, Apple Health;
+                    goals, day totals, helpers; food.js — diary, food picker, own foods, water, fasting; recipes.js —
+                    recipes (own meals from several ingredients); gym.js — workouts, routines, records, muscle map; body.js — weight, measurements, profile, Apple Health;
                     charts.js — line and column charts; data.js — built-in foods and exercises;
                     native.js, applogo.js, shared.js, layouts.css (the same in every Studio app)
 src-tauri/src/      main.rs — commands; store.rs — the data file and the inbox; health.rs — Apple Health export and

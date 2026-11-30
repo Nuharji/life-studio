@@ -18,17 +18,21 @@ function foodByKey(key) {
   const [src, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
   if (src === 'db') { const f = FOODS.find(x => x.id === id); return f ? fromDb(f) : null; }
   if (src === 'own') { const f = D.foods.find(x => x.id === id); return f ? fromOwn(f) : null; }
+  if (src === 'rec') { const r = D.recipes.find(x => x.id === id); return r ? recipeFood(r) : null; }
   const r = D.recent.find(x => x.key === key);
   return r ? {...r.food} : null;
 }
+/* A recent food: own foods and recipes as they are now (they may have been edited since), others as kept. */
+const recentFood = r => (/^(own|rec):/.test(r.key) && foodByKey(r.key)) || r.food;
 /* Built-in, own and recent foods matching what was typed (every word must appear). */
 function localMatches(q) {
   const words = fold(q).split(/\s+/).filter(Boolean);
   const hit = f => { const s = fold(f.name + ' ' + (f.alt || '') + ' ' + (f.brand || '')); return words.every(w => s.includes(w)); };
   const seen = new Set(), out = [];
   const add = f => { if (f && !seen.has(f.key) && hit(f)) { seen.add(f.key); out.push(f); } };
+  D.recipes.map(recipeFood).forEach(add);
   D.foods.map(fromOwn).forEach(add);
-  D.recent.slice().sort((a, b) => b.n - a.n).map(r => r.food).forEach(add);
+  D.recent.slice().sort((a, b) => b.n - a.n).map(recentFood).forEach(add);
   FOODS.map(fromDb).forEach(add);
   return out;
 }
@@ -51,7 +55,8 @@ function renderFood() {
         <button class="ibtn sm" data-act="delEntry" data-meal="${m}" data-id="${e.id}" title="${esc(t('a.delete'))}">${ICON.x}</button></div>`).join('');
     return `<section class="card meal">
       <header><h2>${esc(t('meal.' + m))}</h2><span class="m-kcal">${num(s.kcal)} kcal</span><span class="flex"></span>
-        ${!list.length ? `<button class="btn-sm ghost" data-act="copyMeal" data-meal="${m}" title="${esc(t('food.copyYesterdayHint'))}">${ICON.copy}${esc(t('food.copyYesterday'))}</button>` : ''}
+        ${!list.length ? `<button class="btn-sm ghost" data-act="copyMeal" data-meal="${m}" title="${esc(t('food.copyYesterdayHint'))}">${ICON.copy}${esc(t('food.copyYesterday'))}</button>`
+          : `<button class="btn-sm ghost" data-act="recFromMeal" data-meal="${m}" title="${esc(t('rec.fromMealHint'))}">${ICON.book}${esc(t('rec.fromMeal'))}</button>`}
         <button class="btn-sm primary" data-act="addFood" data-meal="${m}">${ICON.plus}${esc(t('food.add'))}</button></header>
       ${rows || `<div class="e-empty">${esc(t('food.emptyMeal'))}</div>`}
       ${list.length ? `<footer>${macroLine(s)} g</footer>` : ''}</section>`;
@@ -115,36 +120,50 @@ function undoToast(msg, fn) {
 ACT.undo = () => { const f = undoFn; undoFn = null; $('#toast').classList.remove('show', 'act'); if (f) f(); };
 
 /* ================= Picking a food ================= */
-let PK = null;   // {meal, date, q, tab, online: [], busy, err, sel, amount, unit}
+let PK = null;   // {meal, date, q, tab, online: [], busy, err, sel, amount, unit, into: a recipe draft in recipe mode (recipes.js)}
 ACT.addFood = el => openPicker(el.dataset.meal || defaultMeal());
 function defaultMeal() {
   const h = new Date().getHours();
   return h < 10 ? 'breakfast' : h < 15 ? 'lunch' : h < 21 ? 'dinner' : 'snack';
 }
-function openPicker(meal, tab = 'find') {
-  PK = {meal, date: UI.date, q: '', tab, online: [], busy: false, err: '', sel: null, amount: '', unit: 'g', lastOnline: ''};
-  openModal(t('pick.title', {meal: t('meal.' + meal)}), '<div id="picker"></div>', {wide: true, onClose: () => { PK = null; }});
-  drawPicker();
+function openPicker(meal, tab = 'find', into = null) {
+  PK = {meal, date: UI.date, q: '', tab, online: [], busy: false, err: '', sel: null, amount: '', unit: 'g', lastOnline: '', into};
+  showPicker();
   setTimeout(() => { const q = $('#pkQ'); if (q) q.focus(); }, 30);
 }
+const pickerTitle = () => PK.into ? t('rec.pickTitle', {name: PK.into.name.trim() || t('rec.untitled')}) : t('pick.title', {meal: t('meal.' + PK.meal)});
+function showPicker() {
+  openModal(pickerTitle(), '<div id="picker"></div>', {wide: true, onClose: pickerClosed});
+  drawPicker();
+}
+/* Closing the picker in recipe mode goes back to the recipe. */
+function pickerClosed() { const into = PK && PK.into; PK = null; if (into && REC) showRecipe(); }
 function drawPicker(keepFocus) {
   const box = $('#picker'); if (!box || !PK) return;
   const active = document.activeElement && document.activeElement.id;
-  const tabs = ['find', 'online', 'own', 'quick'].map(k => `<button class="${PK.tab === k ? 'active' : ''}" data-act="pkTab" data-tab="${k}">${esc(t('pick.' + k))}</button>`).join('');
+  const tabs = (PK.into ? ['find', 'recipes', 'online', 'own'] : ['find', 'recipes', 'online', 'own', 'quick']).map(k => `<button class="${PK.tab === k ? 'active' : ''}" data-act="pkTab" data-tab="${k}">${esc(t('pick.' + k))}</button>`).join('');
   box.innerHTML = `<div class="pk-top"><label class="sfield">${ICON.search}<input id="pkQ" data-in="pkQ" value="${esc(PK.q)}" placeholder="${esc(t('pick.placeholder'))}" autocomplete="off" spellcheck="false"></label>
-      <select data-in="pkMeal">${MEALS.map(m => opt(m, t('meal.' + m), PK.meal)).join('')}</select></div>
+      ${PK.into ? `<button class="btn-sm primary" data-act="pkDone">${ICON.check}${esc(t('rec.done', {n: PK.into.items.length}))}</button>`
+        : `<select data-in="pkMeal">${MEALS.map(m => opt(m, t('meal.' + m), PK.meal)).join('')}</select>`}</div>
     <nav class="tabs">${tabs}</nav>
     <div class="pk-body"><div class="pk-list" id="pkList">${pickerList()}</div><div class="pk-detail" id="pkDetail">${pickerDetail()}</div></div>`;
   if (keepFocus && active) { const el = document.getElementById(active); if (el) { el.focus(); if (el.setSelectionRange && el.value != null) el.setSelectionRange(el.value.length, el.value.length); } }
 }
 function pickerItems() {
+  // In recipe mode the recipe being edited is no ingredient of itself.
+  const self = PK.into && PK.into.id ? 'rec:' + PK.into.id : '';
+  return pickerItemsAll().filter(f => f.key !== self);
+}
+function pickerItemsAll() {
   if (PK.tab === 'online') return PK.online;
+  if (PK.tab === 'recipes') return D.recipes.map(recipeFood).filter(f => !PK.q || localMatches(PK.q).some(x => x.key === f.key));
   if (PK.tab === 'own') return D.foods.map(fromOwn).filter(f => !PK.q || localMatches(PK.q).some(x => x.key === f.key));
   if (PK.tab === 'quick') return [];
-  if (!PK.q.trim()) return D.recent.slice().sort((a, b) => b.last - a.last).slice(0, 30).map(r => r.food);
+  if (!PK.q.trim()) return D.recent.slice().sort((a, b) => b.last - a.last).slice(0, 30).map(recentFood);
   return localMatches(PK.q).slice(0, 60);
 }
 function foodRow(f, i) {
+  if (f.recipe) return recipeRow(f, i);
   const v = f.per100;
   return `<button class="pk-row${PK.sel && PK.sel.key === f.key ? ' sel' : ''}" data-act="pkSel" data-i="${i}">
     <span class="pk-name">${esc(f.name)}${f.own ? ` <span class="tag">${esc(t('pick.ownTag'))}</span>` : ''}${f.key.startsWith('off:') ? ' <span class="tag off">OFF</span>' : ''}
@@ -162,6 +181,7 @@ function pickerList() {
     if (!items.length) return `<div class="empty">${esc(t(PK.lastOnline ? 'pick.noneOnline' : 'pick.onlineHint'))}</div>`;
     head = `<div class="pk-h">${esc(t('pick.offSource'))}</div>`;
   }
+  if (PK.tab === 'recipes') head = recipesHead();
   if (PK.tab === 'own') head = `<div class="pk-h">${esc(t('pick.ownHint'))}<button class="btn-sm" data-act="ownNew">${ICON.plus}${esc(t('own.new'))}</button></div>`;
   const rows = items.map(foodRow).join('');
   const more = PK.tab === 'find' && PK.q.trim() ? `<button class="pk-more" data-act="pkOnline">${ICON.search}${esc(t('pick.searchOnline', {q: PK.q.trim()}))}</button>` : '';
@@ -172,6 +192,7 @@ function pickerDetail() {
   const f = PK.sel;
   if (PK.tab === 'quick') return `<div class="empty">${esc(t('quick.hint'))}</div>`;
   if (!f) return `<div class="empty">${esc(t('pick.choose'))}<p class="hint">${esc(t('pick.barcodeHint'))}</p></div>`;
+  if (f.recipe && !f.per100) return recipeEmptyDetail(f);
   if (!f.per100) return `<div class="pk-food"><h3>${esc(f.name)}</h3><p class="hint">${esc(t('pick.noValuesLong'))}</p>
     <div class="btns"><button class="btn-sm" data-act="pkReload">${esc(t('pick.reload'))}</button><button class="btn-sm" data-act="ownFrom">${esc(t('pick.enterValues'))}</button></div></div>`;
   const g = gramsOf(f), v = scaled(f.per100, isFinite(g) ? g : 0);
@@ -184,14 +205,16 @@ function pickerDetail() {
     <div class="amount"><input id="pkAmt" data-in="pkAmt" value="${esc(PK.amount)}" inputmode="decimal"><select data-in="pkUnit">${units.join('')}</select></div>
     <div class="pk-vals"><div class="big"><b>${num(v.kcal || 0)}</b><small>kcal</small></div>
       ${['c', 'p', 'f'].map(k => `<div class="mac-${k}"><b>${num(v[k] || 0, 1)} g</b><small>${esc(t('mac.' + k))}</small></div>`).join('')}</div>
-    <div class="btns"><button class="btn-sm primary wide" data-act="pkAdd">${ICON.plus}${esc(t('pick.addTo', {meal: t('meal.' + PK.meal)}))}</button></div>
+    <div class="btns"><button class="btn-sm primary wide" data-act="pkAdd">${ICON.plus}${esc(PK.into ? t('rec.addTo') : t('pick.addTo', {meal: t('meal.' + PK.meal)}))}</button></div>
+    ${f.recipe ? recipeIngredients(f) : ''}
     <table class="per100"><tr><th colspan="2">${esc(t('pick.per100'))}</th></tr>
       <tr><td>${esc(t('n.kcal'))}</td><td>${num(p.kcal)} kcal</td></tr><tr><td>${esc(t('mac.c'))}</td><td>${num(p.c, 1)} g</td></tr>
       ${p.sugar != null ? `<tr><td class="ind">${esc(t('n.sugarOf'))}</td><td>${num(p.sugar, 1)} g</td></tr>` : ''}
       <tr><td>${esc(t('mac.p'))}</td><td>${num(p.p, 1)} g</td></tr><tr><td>${esc(t('mac.f'))}</td><td>${num(p.f, 1)} g</td></tr>
       ${p.fiber != null ? `<tr><td>${esc(t('n.fiber'))}</td><td>${num(p.fiber, 1)} g</td></tr>` : ''}${p.salt != null ? `<tr><td>${esc(t('n.salt'))}</td><td>${num(p.salt, 2)} g</td></tr>` : ''}</table>
     <div class="btns">${f.key.startsWith('off:') ? `<button class="btn-sm" data-act="ownFrom">${ICON.star}${esc(t('pick.keep'))}</button><button class="btn-sm" data-act="offPage">${esc(t('pick.offPage'))}</button>` : ''}
-      ${f.own ? `<button class="btn-sm" data-act="ownEdit" data-id="${esc(f.key.slice(4))}">${ICON.edit}${esc(t('a.edit'))}</button>` : ''}</div></div>`;
+      ${f.own ? `<button class="btn-sm" data-act="ownEdit" data-id="${esc(f.key.slice(4))}">${ICON.edit}${esc(t('a.edit'))}</button>` : ''}
+      ${f.recipe && !PK.into ? `<button class="btn-sm" data-act="recEdit" data-id="${esc(f.key.slice(4))}">${ICON.edit}${esc(t('rec.edit'))}</button>` : ''}</div></div>`;
 }
 function gramsOf(f) {
   const a = parseNum(PK.amount);
@@ -217,7 +240,8 @@ INPUT.pkQ = el => {
   if (/^\d{8,14}$/.test(PK.q.trim())) { PK.tab = 'online'; ACT.pkOnline(); return; }
   $('#pkList').innerHTML = pickerList();
 };
-INPUT.pkMeal = el => { PK.meal = el.value; $('#modalTitle').textContent = t('pick.title', {meal: t('meal.' + PK.meal)}); $('#pkDetail').innerHTML = pickerDetail(); };
+INPUT.pkMeal = el => { PK.meal = el.value; $('#modalTitle').textContent = pickerTitle(); $('#pkDetail').innerHTML = pickerDetail(); };
+ACT.pkDone = () => closeModal();
 INPUT.pkAmt = el => { PK.amount = el.value; const f = PK.sel; if (!f) return; const v = scaled(f.per100, gramsOf(f) || 0);
   const box = $('.pk-vals'); if (box) box.innerHTML = `<div class="big"><b>${num(v.kcal || 0)}</b><small>kcal</small></div>` + ['c', 'p', 'f'].map(k => `<div class="mac-${k}"><b>${num(v[k] || 0, 1)} g</b><small>${esc(t('mac.' + k))}</small></div>`).join(''); };
 INPUT.pkUnit = el => {
@@ -258,13 +282,13 @@ ACT.pkAdd = () => {
   const g = gramsOf(f);
   if (!isFinite(g) || g <= 0) { toast(t('toast.amount')); $('#pkAmt').focus(); return; }
   const amount = PK.unit === 'portion' && f.portion ? `${num(parseNum(PK.amount), 1)} × ${f.portion.label}` : `${num(g)} g`;
-  addEntry(PK.date, PK.meal, f, g, amount);
+  if (PK.into) addToRecipe(f, g, amount); else addEntry(PK.date, PK.meal, f, g, amount);
   const old = (D.recent.find(r => r.key === f.key) || {}).n || 0;
   D.recent = D.recent.filter(r => r.key !== f.key);
   D.recent.unshift({key: f.key, food: {...f, image: f.image || ''}, unit: PK.unit, amount: parseNum(PK.amount), n: old + 1, last: Date.now()});
   D.recent = D.recent.slice(0, 80);
   save();
-  toast(t('toast.added', {name: f.name, meal: t('meal.' + PK.meal)}));
+  if (!PK.into) toast(t('toast.added', {name: f.name, meal: t('meal.' + PK.meal)}));
   PK.sel = null; PK.q = ''; PK.tab = 'find';
   drawPicker(); rerender();
   setTimeout(() => { const q = $('#pkQ'); if (q) q.focus(); }, 20);
@@ -351,8 +375,7 @@ function openOwn(f) {
 }
 function reopenPicker(b) {
   PK = b;
-  openModal(t('pick.title', {meal: t('meal.' + b.meal)}), '<div id="picker"></div>', {wide: true, onClose: () => { PK = null; }});
-  drawPicker();
+  showPicker();
 }
 ACT.ownNew = () => openOwn({});
 ACT.ownFrom = () => { const f = PK && PK.sel; if (f) openOwn({name: f.name, brand: f.brand, per100: f.per100, portion: f.portion}); };

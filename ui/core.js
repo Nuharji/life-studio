@@ -32,6 +32,7 @@ const ICON = {
   download: SV('<path d="M12 4v12M7 11l5 5 5-5M4 16v4h16v-4"/>'),
   folder: SV('<path d="M3 6h6l2 2h10v11H3z"/>'),
   star: SV('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
+  book: SV('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>'),
   barcode: SV('<path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/>')
 };
 
@@ -90,7 +91,7 @@ const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'];
 function newData() {
   return {v: 1,
     profile: {sex: 'm', born: 1995, height: 178, activity: 1.375, goal: 'keep', pace: 0.5, kcalManual: null, macros: {p: 25, c: 45, f: 30}, water: 2500, weightGoal: null, startWeight: null},
-    goals: {}, diary: {}, foods: [], recent: [], weights: [], measures: [],
+    goals: {}, diary: {}, foods: [], recipes: [], recent: [], weights: [], measures: [],
     fasting: {plan: 16, start: null, log: []},
     workouts: [], routines: [], exercises: [], active: null,
     health: {days: {}, workouts: [], imported: null, file: '', records: 0, sources: [], bridgeDir: '', sent: {days: [], weights: []}, bridgeStamp: 0},

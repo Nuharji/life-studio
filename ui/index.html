@@ -455,6 +455,10 @@ table.per100{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
 .per100 td:last-child{text-align:right}
 .per100 td.ind{padding-left:12px;color:var(--dim)}
 .form{display:flex;flex-direction:column;gap:8px}
+.rec-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto 24px;gap:4px 12px;align-items:center;padding:4px 6px;border-top:1px solid var(--border)}
+.rec-item .rec-g{flex-direction:row;align-items:center;gap:4px;color:var(--dim)}
+.rec-item .rec-g input{width:70px;text-align:right}
+.rec-sum{margin-top:4px}
 .form label{display:flex;flex-direction:column;gap:3px;color:var(--dim);font-size:11px}
 .form label input,.form label select{color:var(--text);font-size:12.5px}
 .form.inline{flex-direction:row;align-items:center;flex-wrap:nowrap;margin-bottom:8px}
@@ -649,6 +653,7 @@ svg.chart{width:100%;height:auto;display:block;overflow:visible}
 <script src="core.js"></script>
 <script src="charts.js"></script>
 <script src="food.js"></script>
+<script src="recipes.js"></script>
 <script src="gym.js"></script>
 <script src="body.js"></script>
 <script src="app.js"></script>

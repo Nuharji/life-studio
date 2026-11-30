@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **Recipes** — own meals from several ingredients with servings (and optionally the cooked weight); a „Recipes“ tab in
+  the food picker, log by the serving or in grams; „As recipe“ saves a meal from the diary as a recipe.
+
 ## 0.1.0 — 2026-11-30
 **First version** — Life Studio, nutrition, training and body in one app (Pre-Alpha).
 - Today overview: calories left with active energy, macros, meals, water, activity, weight, fasting, last 7 days.
