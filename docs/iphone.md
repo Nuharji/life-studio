@@ -58,9 +58,11 @@ Empfehlung: machbar, lohnt sich — aber als eigenes, größeres Projekt (grob 2
 
 - **Volles Xcode** (auf diesem Mac sind gerade nur die Command Line Tools aktiv) und die Rust-iOS-Targets
   (`aarch64-apple-ios`, `aarch64-apple-ios-sim`).
-- **Apple Developer Program (99 €/Jahr):** Mit kostenlosem Konto läuft eine App nur 7 Tage auf dem eigenen iPhone, und
-  HealthKit gehört meines Wissens zu den Funktionen, die ein kostenloses Konto nicht freischaltet — für den Kern der Idee
-  also praktisch Pflicht. Für TestFlight / App Store sowieso.
+- **Kostenlos fürs eigene iPhone:** Mit einer normalen Apple-ID („Personal Team“ in Xcode) lässt sich die App gratis
+  aufs eigene iPhone bringen; HealthKit funktioniert dabei laut Entwickler-Forum offenbar auch (Apple dokumentiert es
+  nicht ausdrücklich — beim ersten Versuch prüfen). Haken: die App läuft nur **7 Tage**, dann per Kabel/WLAN aus Xcode neu
+  installieren (Daten bleiben, solange die App nicht gelöscht wird); höchstens 3 eigene Apps gleichzeitig.
+- **Apple Developer Program (99 €/Jahr):** erst nötig für dauerhafte Installation (1 Jahr), TestFlight oder App Store.
 - **App Store (optional):** Gesundheitsdaten → Datenschutzerklärung und Prüfung durch Apple; HealthKit-Daten dürfen
   nicht für Werbung o. ä. genutzt werden (Life Studio speichert lokal, passt also).
 
