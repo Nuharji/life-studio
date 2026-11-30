@@ -63,6 +63,10 @@ Empfehlung: machbar, lohnt sich — aber als eigenes, größeres Projekt (grob 2
   nicht ausdrücklich — beim ersten Versuch prüfen). Haken: die App läuft nur **7 Tage**, dann per Kabel/WLAN aus Xcode neu
   installieren (Daten bleiben, solange die App nicht gelöscht wird); höchstens 3 eigene Apps gleichzeitig.
 - **Apple Developer Program (99 €/Jahr):** erst nötig für dauerhafte Installation (1 Jahr), TestFlight oder App Store.
+  Es ist ein Abo, kein Einmalkauf: wer nur ein Jahr zahlt, hat ein Jahr Ruhe (Installation hält bis zu 1 Jahr statt
+  7 Tage); danach fällt man auf die kostenlose 7-Tage-Variante zurück, TestFlight-Builds und App-Store-Eintrag
+  verschwinden. Eine schon aus dem App Store installierte App bleibt aber auf dem iPhone und läuft weiter (nur keine
+  Updates mehr).
 - **App Store (optional):** Gesundheitsdaten → Datenschutzerklärung und Prüfung durch Apple; HealthKit-Daten dürfen
   nicht für Werbung o. ä. genutzt werden (Life Studio speichert lokal, passt also).
 
