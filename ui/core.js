@@ -94,7 +94,7 @@ function newData() {
     goals: {}, diary: {}, foods: [], recipes: [], recent: [], weights: [], measures: [],
     fasting: {plan: 16, start: null, log: []},
     workouts: [], routines: [], exercises: [], active: null,
-    health: {days: {}, workouts: [], imported: null, file: '', records: 0, sources: [], bridgeDir: '', sent: {days: [], weights: []}, bridgeStamp: 0},
+    health: {days: {}, workouts: [], imported: null, file: '', records: 0, sources: [], bridgeDir: '', sent: {days: [], weights: []}, bridgeStamp: 0, kitSynced: ''},
     settings: {rest: 90, addActive: true, healthWeights: true, waterStep: 250}};
 }
 /* Older or partial files get every key the app needs. */

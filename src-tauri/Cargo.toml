@@ -5,6 +5,11 @@ description = "Nutrition, training and body in one app — food diary with calor
 edition = "2021"
 rust-version = "1.77"
 
+# The app is a library, so the iPhone version (Tauri mobile) can start it too; src/main.rs starts it on the computer.
+[lib]
+name = "life_studio_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -20,6 +25,8 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 # Apple Health export (export.zip / export.xml, src/health.rs)
 quick-xml = "0.37"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# Apple Health straight from HealthKit on the iPhone (Swift, plugins/healthkit); does nothing elsewhere
+tauri-plugin-healthkit = { path = "plugins/healthkit" }
 
 # Dock icon that follows the theme (src/appicon.rs)
 [target.'cfg(target_os = "macos")'.dependencies]

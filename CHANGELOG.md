@@ -3,6 +3,12 @@
 ## Unreleased
 - **Recipes** — own meals from several ingredients with servings (and optionally the cooked weight); a „Recipes“ tab in
   the food picker, log by the serving or in grams; „As recipe“ saves a meal from the diary as a recipe.
+- **iPhone version** (Tauri mobile, not tested on a device yet) — `scripts/ios.sh` sets up the Xcode project and starts
+  it in the simulator or on the iPhone. There Apple Health is read and written **directly through HealthKit** (own Swift
+  plugin, `src-tauri/plugins/healthkit`): finished days (calories, macros, water) and weights go in; steps, active
+  energy, distance, sleep, resting heart rate, weight, body fat, nutrition and workouts come back — when the app opens
+  and with „Sync now“, no export and no Shortcuts. A phone view for narrow screens: tab bar at the bottom, one column,
+  safe areas, bigger tap targets. The app is now a library (`src/lib.rs`) the iPhone and the computer both start.
 
 ## 0.1.0 — 2026-11-30
 **First version** — Life Studio, nutrition, training and body in one app (Pre-Alpha).

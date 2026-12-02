@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged by Tauri into the iPhone app's Info.plist (cargo tauri ios …). The HealthKit entitlement itself is added by
+     scripts/ios.sh after `cargo tauri ios init`, because the Xcode project (gen/apple) is generated. -->
+<plist version="1.0">
+<dict>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Life Studio liest Schritte, aktive Energie, Strecke, Schlaf, Ruhepuls, Gewicht, Körperfett, Ernährung und Trainings aus Apple Health, um deinen Tag und dein Kalorienbudget zu zeigen. / Life Studio reads steps, active energy, distance, sleep, resting heart rate, weight, body fat, nutrition and workouts from Apple Health to show your day and calorie budget.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Life Studio trägt ein, was du gegessen und getrunken hast (Kalorien, Eiweiß, Kohlenhydrate, Fett, Wasser), und dein Gewicht. / Life Studio saves what you ate and drank (calories, protein, carbs, fat, water) and your weight.</string>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>arm64</string>
+		<string>healthkit</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

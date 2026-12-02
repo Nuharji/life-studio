@@ -60,6 +60,12 @@ in two ways:
               "restingHr": 58, "weightKg": 72.4, "bodyFat": 18.5, "kcalIn": 2100, "waterMl": 1500}]}
    ```
 
+### On the iPhone: directly
+The iPhone version (Tauri mobile, see [docs/iphone.md](docs/iphone.md)) needs neither: it reads and writes Apple Health
+straight through HealthKit (Swift plugin in `src-tauri/plugins/healthkit`). When the app opens (at most every five
+minutes) and with „Sync now“, finished days and new weights go to Health and the days since the last sync (the first
+time 90) come back — the same values as from the export. Set up and start: `scripts/ios.sh`, then `scripts/ios.sh run`.
+
 ## MCP
 Started with `--mcp`, the program opens no window and answers MCP clients (Claude, ChatGPT …) on stdin / stdout:
 - `day` — one day of the diary (per meal, totals against the goals, water, workouts, steps, weight)

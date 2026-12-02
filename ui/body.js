@@ -133,11 +133,11 @@ function renderHealth() {
   const steps7 = Array.from({length: 7}, (_, i) => addDays(todayStr(), i - 6)).map(d => ({label: weekdayShort(d), v: (H.days[d] || {}).steps || 0, title: `${dayLabel(d)}: ${num((H.days[d] || {}).steps || 0)}`, today: d === todayStr()}));
   const b = bridge || {};
   return `<div class="page two"><div class="col">
-    <section class="card hk-import" id="hkDrop"><h3>${ICON.health}${esc(t('hk.importTitle'))}</h3>
+    ${hkDirect() ? renderKit() : `<section class="card hk-import" id="hkDrop"><h3>${ICON.health}${esc(t('hk.importTitle'))}</h3>
       <ol class="steps"><li>${esc(t('hk.step1'))}</li><li>${esc(t('hk.step2'))}</li><li>${esc(t('hk.step3'))}</li></ol>
       <div class="btns"><button class="btn primary" data-act="hkImport" ${healthBusy ? 'disabled' : ''}>${healthBusy ? '<span class="spin"></span>' + esc(t('hk.reading')) : ICON.upload + esc(t('hk.choose'))}</button></div>
       <p class="hint">${esc(H.imported ? t('hk.last', {date: new Date(H.imported).toLocaleString(locale()), file: H.file, n: num(H.records), days: num(Object.keys(H.days).length)}) : t('hk.never'))}</p>
-      ${H.sources.length ? `<p class="hint">${esc(t('hk.sources'))}: ${esc(H.sources.slice(0, 12).join(', '))}${H.sources.length > 12 ? ' …' : ''}</p>` : ''}</section>
+      ${H.sources.length ? `<p class="hint">${esc(t('hk.sources'))}: ${esc(H.sources.slice(0, 12).join(', '))}${H.sources.length > 12 ? ' …' : ''}</p>` : ''}</section>`}
     ${days.length ? `<section class="card"><h3>${esc(t('hk.steps7'))}</h3>${barChart(steps7, {goal: 10000, goalLabel: '10.000', title: t('hk.steps7')})}</section>
     <section class="card"><h3>${esc(t('hk.days'))}</h3><table class="tbl num-right"><tr><th></th><th>${esc(t('hk.steps'))}</th><th>${esc(t('hk.active'))}</th><th>km</th><th>${esc(t('hk.sleep'))}</th><th>${esc(t('hk.rhr'))}</th><th>kg</th></tr>${recent}</table></section>` : ''}
     ${hw ? `<section class="card"><h3>${esc(t('hk.workouts'))}</h3><table class="tbl">${hw}</table></section>` : ''}
@@ -145,13 +145,13 @@ function renderHealth() {
     <section class="card"><h3>${esc(t('hk.use'))}</h3>
       <label class="switch"><input type="checkbox" data-in="setFlag" data-k="addActive"${D.settings.addActive ? ' checked' : ''}><span></span>${esc(t('hk.addActive'))}</label>
       <label class="switch"><input type="checkbox" data-in="setFlag" data-k="healthWeights"${D.settings.healthWeights ? ' checked' : ''}><span></span>${esc(t('hk.weights'))}</label></section>
-    <section class="card"><h3>${esc(t('br.title'))}</h3><p class="hint">${esc(t('br.hint'))}</p>
+    ${hkDirect() ? '' : `<section class="card"><h3>${esc(t('br.title'))}</h3><p class="hint">${esc(t('br.hint'))}</p>
       <div class="kv"><span>${esc(t('br.folder'))}</span><b class="path">${esc(b.dir || '…')}</b></div>
       <div class="btns"><button class="btn-sm" data-act="brPick">${ICON.folder}${esc(t('br.choose'))}</button><button class="btn-sm" data-act="brOpen">${esc(t('br.open'))}</button></div>
       <h4>${esc(t('br.out'))}</h4><p class="hint">${esc(t('br.outHint', {n: pendingOut().items.length}))}</p>
       <div class="btns"><button class="btn-sm primary" data-act="brWrite">${ICON.download}${esc(t('br.write'))}</button></div>
       <h4>${esc(t('br.in'))}</h4><p class="hint">${esc(b.in ? t('br.inFound') : t('br.inNone'))}</p>
-      <div class="btns"><button class="btn-sm" data-act="brRead">${ICON.upload}${esc(t('br.read'))}</button><button class="btn-sm" data-act="brHelp">${esc(t('br.how'))}</button></div></section>
+      <div class="btns"><button class="btn-sm" data-act="brRead">${ICON.upload}${esc(t('br.read'))}</button><button class="btn-sm" data-act="brHelp">${esc(t('br.how'))}</button></div></section>`}
   </aside></div>`;
 }
 INPUT.setFlag = el => { D.settings[el.dataset.k] = el.checked; save(); rerender(); };
@@ -160,15 +160,18 @@ ACT.hkImport = async () => {
   const path = await invoke('health_pick', {label: t('hk.fileLabel')}).catch(() => null);
   if (path) importHealth(path);
 };
+/* New days replace old ones of the same date; days only in the old import stay; workouts are added once. */
+function mergeHealth(r) {
+  D.health.days = {...D.health.days, ...r.days};
+  const key = w => w.start + w.kind;
+  const have = new Set(D.health.workouts.map(key));
+  D.health.workouts = D.health.workouts.concat(r.workouts.filter(w => !have.has(key(w)))).sort((a, b) => a.start < b.start ? -1 : 1).slice(-1500);
+}
 async function importHealth(path) {
   healthBusy = true; rerender();
   try {
     const r = await invoke('health_import', {path});
-    // New days replace old ones of the same date; days only in the old import stay.
-    D.health.days = {...D.health.days, ...r.days};
-    const key = w => w.start + w.kind;
-    const have = new Set(D.health.workouts.map(key));
-    D.health.workouts = D.health.workouts.concat(r.workouts.filter(w => !have.has(key(w)))).sort((a, b) => a.start < b.start ? -1 : 1).slice(-1500);
+    mergeHealth(r);
     Object.assign(D.health, {imported: Date.now(), file: path.split(/[\\/]/).pop(), records: r.records, sources: r.sources});
     save();
     toast(t('toast.hkImported', {days: num(Object.keys(r.days).length), w: num(r.workouts.length)}));
@@ -178,7 +181,7 @@ async function importHealth(path) {
 
 /* ----- The Shortcuts bridge ----- */
 async function refreshBridge() {
-  if (!invoke) return;
+  if (!invoke || hkDirect()) return;
   bridge = await invoke('bridge_info', {dir: D.health.bridgeDir || ''}).catch(() => null);
   // A new health-in.json (written by the Shortcut) is read by itself.
   if (bridge && bridge.in && bridge.inStamp && bridge.inStamp !== D.health.bridgeStamp) await readBridge(true);
@@ -203,14 +206,18 @@ function pendingOut() {
   for (const w of D.weights) if (!sentW.has(w.date)) { items.push({type: 'weight', value: w.kg, unit: 'kg', date: w.date + 'T08:00:00'}); weights.push(w.date); }
   return {items, days, weights};
 }
+const outItems = p => p.items.map((x, i) => ({id: `${x.date}-${x.type}-${i}`, ...x}));
+function markSent(p) {
+  D.health.sent.days.push(...p.days); D.health.sent.weights.push(...p.weights);
+  D.health.sent.days = D.health.sent.days.slice(-800); D.health.sent.weights = D.health.sent.weights.slice(-800);
+}
 ACT.brWrite = async () => {
   const p = pendingOut();
   if (!p.items.length) { toast(t('br.nothing')); return; }
-  const content = JSON.stringify({app: 'Life Studio', written: new Date().toISOString(), items: p.items.map((x, i) => ({id: `${x.date}-${x.type}-${i}`, ...x}))}, null, 1);
+  const content = JSON.stringify({app: 'Life Studio', written: new Date().toISOString(), items: outItems(p)}, null, 1);
   try {
     const path = await invoke('bridge_write', {dir: D.health.bridgeDir || '', content});
-    D.health.sent.days.push(...p.days); D.health.sent.weights.push(...p.weights);
-    D.health.sent.days = D.health.sent.days.slice(-800); D.health.sent.weights = D.health.sent.weights.slice(-800);
+    markSent(p);
     save(); await refreshBridge(); rerender();
     toast(t('br.written', {n: p.items.length, file: path.split(/[\\/]/).pop()}));
   } catch (e) { toast(String(e)); }
@@ -234,3 +241,50 @@ ACT.brHelp = () => openModal(t('br.how'), `<div class="howto">
   <pre>{"days": [{"date": "2026-11-29", "steps": 8412, "activeKcal": 420,
   "distanceKm": 6.1, "sleepH": 7.2, "restingHr": 58, "weightKg": 72.4}]}</pre>
   <p class="hint">${esc(t('br.h.note'))}</p></div>`, {wide: true});
+
+/* ----- Apple Health straight through HealthKit (iPhone): no export, no Shortcuts ----- */
+let kit = null, kitBusy = false;
+const hkDirect = () => !!(kit && kit.direct);
+/* Asks Rust once whether this device reaches HealthKit (only the iPhone does). */
+async function kitCheck() {
+  if (!invoke) return false;
+  if (!kit) kit = await invoke('hk_status').catch(() => ({direct: false}));
+  if (kit.direct) document.documentElement.dataset.hk = 'direct';
+  return kit.direct;
+}
+/* One sync: finished days and weights go to Health (like health-out.json), then the days since the last sync (the
+   first time 90 days) and their workouts come back (like the export). quiet: started by itself, only news is told. */
+async function kitSync(quiet) {
+  if (!hkDirect() || kitBusy) return;
+  kitBusy = true; if (UI.view === 'health') rerender();
+  try {
+    await invoke('hk_authorize');
+    const p = pendingOut();
+    let written = 0;
+    // A stable id per day and kind: sent again, HealthKit replaces the sample instead of adding a second one.
+    if (p.items.length) { written = await invoke('hk_write', {items: p.items.map(x => ({id: `${x.date.slice(0, 10)}-${x.type}`, ...x}))}); markSent(p); }
+    const to = todayStr(), from = D.health.kitSynced ? addDays(D.health.kitSynced, -3) : addDays(to, -90);
+    const r = await invoke('hk_read', {from, to});
+    mergeHealth(r);
+    const sources = [...new Set([...(D.health.sources || []), ...r.sources])].sort();
+    Object.assign(D.health, {imported: Date.now(), file: 'HealthKit', records: r.records, sources, kitSynced: to});
+    save();
+    if (!quiet || written) toast(t('kit.done', {days: num(Object.keys(r.days).length), w: num(r.workouts.length), out: num(written)}));
+  } catch (e) { if (!quiet) toast(t('kit.failed', {e: String(e)})); }
+  kitBusy = false; rerender();
+}
+/* Coming back to the app syncs again, at most every five minutes. */
+function kitMaybe() { if (hkDirect() && Date.now() - (D.health.imported || 0) > 5 * 60e3) kitSync(true); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kitMaybe(); });
+ACT.kitSync = () => kitSync(false);
+ACT.kitSettings = () => openModal(t('kit.title'), `<p>${esc(t('kit.permHint'))}</p>`);
+function renderKit() {
+  const H = D.health, n = pendingOut().items.length;
+  return `<section class="card hk-import"><h3>${ICON.health}${esc(t('kit.title'))}</h3>
+    <p class="hint">${esc(t('kit.hint'))}</p>
+    <div class="btns"><button class="btn primary" data-act="kitSync" ${kitBusy ? 'disabled' : ''}>${kitBusy ? '<span class="spin"></span>' + esc(t('kit.syncing')) : esc(t('kit.sync'))}</button>
+      <button class="btn-sm ghost" data-act="kitSettings">${esc(t('kit.perm'))}</button></div>
+    <p class="hint">${esc(H.kitSynced ? t('kit.last', {date: new Date(H.imported).toLocaleString(locale()), days: num(Object.keys(H.days).length)}) : t('kit.never'))}</p>
+    <p class="hint">${esc(t('kit.pending', {n: num(n)}))}</p>
+    ${H.sources.length ? `<p class="hint">${esc(t('hk.sources'))}: ${esc(H.sources.slice(0, 12).join(', '))}${H.sources.length > 12 ? ' …' : ''}</p>` : ''}</section>`;
+}

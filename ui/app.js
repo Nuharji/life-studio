@@ -273,6 +273,7 @@ async function onFocus() {
   }
   await takeInbox();
   if (UI.view === 'health') { await refreshBridge(); render(); } else refreshBridge();
+  kitMaybe();
 }
 window.addEventListener('focus', onFocus);
 window.addEventListener('beforeunload', () => { if (dirty) saveNow(); });
@@ -302,7 +303,7 @@ if (window.__TAURI__) window.__TAURI__.event.listen('tauri://drag-drop', ev => {
 
 /* Test hook (like the other apps' __lx / __md). */
 window.__lf = {get D() { return D; }, set D(v) { D = normalize(v); render(); }, UI, ACT, INPUT, goals, budget, dayTotals, render, setView, scaled, localMatches,
-  muscleSets, bestOf, e1rm, pendingOut, allWeights, takeInbox, get PK() { return PK; }};
+  muscleSets, bestOf, e1rm, pendingOut, kitSync, get kit() { return kit; }, set kit(v) { kit = v; }, allWeights, takeInbox, get PK() { return PK; }};
 
 /* ================= Start ================= */
 (async function boot() {
@@ -322,7 +323,8 @@ window.__lf = {get D() { return D; }, set D(v) { D = normalize(v); render(); }, 
   applyPrefs();
   render();
   await takeInbox();
-  refreshBridge();
+  // On the iPhone Apple Health is read and written directly (HealthKit); elsewhere the export and the Shortcuts bridge.
+  if (await kitCheck()) { render(); kitSync(true); } else refreshBridge();
   // First start: ask for the profile so the goals fit.
   if (!D.weights.length && !Object.keys(D.diary).length && !D.profile.startWeight) setTimeout(() => openWelcome(), 300);
 })();

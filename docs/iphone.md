@@ -1,6 +1,7 @@
 # Life Studio auf dem iPhone — geht das?
 
-Stand: 30.11.2026, nur eine Überlegung (noch nichts gebaut).
+Stand: 30.11.2026 Überlegung; **02.12.2026 gebaut** (siehe „Umgesetzt“ ganz unten) — auf einem echten iPhone noch
+nicht ausprobiert.
 
 ## Kurz
 
@@ -86,3 +87,35 @@ Empfehlung: machbar, lohnt sich — aber als eigenes, größeres Projekt (grob 2
 
 Passt zum Punkt „iPhone-Version (Tauri mobile) mit direktem HealthKit-Zugriff“ unter „Mittel“ in `Todo.md` — dieser
 Text ist die Vorüberlegung dazu.
+
+## Umgesetzt (02.12.2026)
+
+- **Projekt:** `src-tauri/src/lib.rs` (`run()` mit `mobile_entry_point`), `src/main.rs` startet es auf dem Computer
+  (und `--mcp`). Nur-Computer-Teile (MCP, natives Kontextmenü, Ordner wählen) stecken hinter `cfg(desktop)`.
+- **HealthKit-Plugin** `src-tauri/plugins/healthkit` (Rust + Swift): `available`, `authorize`, `readDays` (Tages-Summen
+  ohne Doppelzählung iPhone/Watch über HealthKit-Statistiken, Schlaf zusammengeführt, Gewicht/Körperfett, Ruhepuls,
+  Trainings) und `write` (kcal, Eiweiß, KH, Fett, Wasser, Gewicht; mit Sync-Identifier, damit nichts doppelt landet).
+  Rust-Befehle `hk_status`, `hk_authorize`, `hk_read`, `hk_write`; `health::from_healthkit` prüft die Antwort.
+- **Oberfläche:** Auf dem iPhone ersetzt die Karte „Apple Health (direkt)“ den Export und die Kurzbefehl-Brücke.
+  Abgleich beim Start, beim Zurückkehren in die App (höchstens alle 5 Minuten) und mit „Jetzt abgleichen“; das erste
+  Mal 90 Tage zurück, danach ab dem letzten Abgleich (3 Tage Überlappung).
+- **Handy-Ansicht** (`ui/index.html`, ab ≤ 600 px Breite): Tab-Leiste unten, eine Spalte, Safe-Areas, größere
+  Tipp-Flächen, 16-px-Eingaben (kein Zoom beim Tippen), keine Statuszeile.
+- **Info.plist** (`src-tauri/Info.ios.plist`): Texte für Lesen/Schreiben; das HealthKit-Entitlement setzt
+  `scripts/ios.sh` ins erzeugte Xcode-Projekt.
+
+### Ausprobieren
+
+```sh
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer   # einmal, volles Xcode nötig
+scripts/ios.sh                                                    # einrichten
+APPLE_DEVELOPMENT_TEAM=DEINE_TEAM_ID scripts/ios.sh run           # Simulator oder iPhone wählen
+```
+
+Im Simulator gibt es Health (Testdaten in der Health-App des Simulators eintragen).
+
+### Offen
+
+- Auf diesem Mac sind nur die Command Line Tools aktiv — der iOS-Build (Swift-Plugin, `cargo check` fürs iOS-SDK)
+  konnte deshalb noch nicht laufen; Desktop-Build und Tests laufen.
+- Sync Mac ↔ iPhone (iCloud-Container), Teilen-Blatt für CSV/JSON-Export, eigenes Menü statt Rechtsklick.

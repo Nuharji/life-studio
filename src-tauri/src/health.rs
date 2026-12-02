@@ -361,6 +361,29 @@ pub fn read_bridge(text: &str) -> Result<BTreeMap<String, Day>, String> {
     Ok(out)
 }
 
+/* ---------------- HealthKit (iPhone) ---------------- */
+
+#[derive(Deserialize)]
+struct KitRead {
+    #[serde(default)]
+    days: BTreeMap<String, Day>,
+    #[serde(default)]
+    workouts: Vec<Workout>,
+}
+
+/// What the HealthKit plugin read (`{"days": {date: Day}, "workouts": [Workout]}`), checked and in the shape of an
+/// export import: days with a proper date, workouts sorted, no empty days.
+pub fn from_healthkit(v: serde_json::Value) -> Result<Import, String> {
+    let k: KitRead = serde_json::from_value(v).map_err(|e| format!("Apple Health: {e}"))?;
+    let days: BTreeMap<String, Day> = k.days.into_iter().filter(|(d, day)| date_of(d).is_some() && *day != Day::default()).collect();
+    let mut workouts: Vec<Workout> = k.workouts.into_iter().filter(|w| date_of(&w.date).is_some() && w.minutes >= 0.0).collect();
+    workouts.sort_by(|a, b| a.start.cmp(&b.start));
+    let mut sources: Vec<String> = workouts.iter().map(|w| w.source.clone()).filter(|s| !s.is_empty()).collect();
+    sources.sort();
+    sources.dedup();
+    Ok(Import { records: days.len() + workouts.len(), days, workouts, sources })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -461,5 +484,24 @@ mod tests {
         assert_eq!(b["2026-11-29"].weight_kg, Some(72.4));
         assert_eq!(b["2026-11-29"].active_kcal, Some(420.0));
         assert!(read_bridge("{").is_err());
+    }
+
+    #[test]
+    fn healthkit_answer() {
+        let v = serde_json::json!({
+            "days": {"2026-11-29": {"steps": 8412.0, "sleepH": 7.2, "waterMl": 1500.0}, "2026-11-30": {}, "bad": {"steps": 1.0}},
+            "workouts": [
+                {"start": "2026-11-29 18:00:00 +0100", "date": "2026-11-29", "kind": "Running", "minutes": 30.5, "km": 5.1, "source": "Apple Watch"},
+                {"start": "2026-11-28 07:00:00 +0100", "date": "2026-11-28", "kind": "TraditionalStrengthTraining", "minutes": 55.0, "kcal": null, "source": "Life Studio"}
+            ]
+        });
+        let r = from_healthkit(v).unwrap();
+        assert_eq!(r.days.len(), 1);
+        assert_eq!(r.days["2026-11-29"].steps, Some(8412.0));
+        assert_eq!(r.days["2026-11-29"].water_ml, Some(1500.0));
+        assert_eq!(r.workouts[0].kind, "TraditionalStrengthTraining");
+        assert_eq!(r.workouts[1].km, Some(5.1));
+        assert_eq!(r.sources, vec!["Apple Watch".to_string(), "Life Studio".to_string()]);
+        assert!(from_healthkit(serde_json::json!({"days": []})).is_err());
     }
 }

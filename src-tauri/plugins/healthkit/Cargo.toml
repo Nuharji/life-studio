@@ -1,0 +1,16 @@
+[package]
+name = "tauri-plugin-healthkit"
+version = "0.1.0"
+description = "Life Studio: reads and writes Apple Health (HealthKit) on the iPhone"
+edition = "2021"
+rust-version = "1.77"
+links = "tauri-plugin-healthkit"
+publish = false
+
+[dependencies]
+tauri = "2"
+serde = "1"
+serde_json = "1"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

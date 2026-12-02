@@ -33,7 +33,7 @@
     "targets": "all",
     "category": "HealthcareAndFitness",
     "shortDescription": "Nutrition, training and body in one app",
-    "longDescription": "Food diary with calories and macros (built-in foods, Open Food Facts search and barcodes, own foods), water and fasting; gym workouts with routines, sets, rest timer, records and a muscle map; weight and body measurements; import from Apple Health and a bridge back to it with Apple Shortcuts.",
+    "longDescription": "Food diary with calories and macros (built-in foods, Open Food Facts search and barcodes, own foods), water and fasting; gym workouts with routines, sets, rest timer, records and a muscle map; weight and body measurements; import from Apple Health and a bridge back to it with Apple Shortcuts; on the iPhone Apple Health is read and written directly.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -53,6 +53,9 @@
       "minimumSystemVersion": "10.15",
       "signingIdentity": "-",
       "hardenedRuntime": false
+    },
+    "iOS": {
+      "minimumSystemVersion": "16.0"
     }
   }
 }
