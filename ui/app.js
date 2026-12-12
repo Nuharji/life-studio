@@ -3,7 +3,7 @@
    body.js · data, goals and helpers: core.js · charts: charts.js · built-in foods and exercises: data.js. */
 'use strict';
 const VIEWS = ['today', 'food', 'gym', 'body', 'health'];
-const THEMES = ['dark', 'light', 'github', 'github-dark', 'cli', 'cli-amber', 'cli-cyan', 'cli-magenta', 'cli-white', 'midnight', 'dusk', 'graphite', 'contrast', 'sand', 'rose', 'proton'];
+const THEMES = ['dark', 'light', 'github', 'github-dark', 'cli', 'cli-amber', 'cli-cyan', 'cli-magenta', 'cli-white', 'midnight', 'dusk', 'graphite', 'contrast', 'sand', 'rose', 'proton', 'knowunity'];
 const UI_STORE = 'life-studio.ui';
 let prefs = {theme: 'dark', lang: 'auto', view: 'today'}, booted = false;
 const effectiveLang = () => prefs.lang === 'auto' ? ((navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en') : prefs.lang;
