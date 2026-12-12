@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Life Studio is no longer a separate app:** it continues as the tab „Leben“ / Life in Plan Studio (1.22.0+),
+  with the same data. No more releases of this app; the changes below are only in Plan Studio.
 - New: **the layouts are now really built differently**, not just other corners: **Modern** has one bar for menu and
   options and the tools as a dock below the work area; **CLI** puts the menu as a status line at the bottom (like tmux)
   and starts the options bar with a prompt; **Focus** has one slim bar and the tool rail waits at the left edge until you

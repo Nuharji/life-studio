@@ -1,5 +1,9 @@
 # Life Studio (Rust / Tauri)
 
+> **Not continued as a separate app (2026-12-12):** Life Studio is now the tab **„Leben“ / Life** in
+> [Plan Studio](https://github.com/Nuharji/plan-studio) (from 1.22.0), with the same data (`life.json`, no import needed).
+> Studio Hub no longer lists it, and this repository gets no more releases. The last release, 0.1.0, keeps working.
+
 > **Status: Pre-Alpha** — early version (0.x): it works, but things may still change or break. Version 1.0 will be the first stable one.
 
 Nutrition, training and body in one app — the health app of the Studio family. A food diary with calories and macros
